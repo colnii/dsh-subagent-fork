@@ -26,7 +26,7 @@ dsh plugin --profile web add github:1373700184/dsh-subagent
 用 qoder 子代理:在这个仓库里找出所有 TODO 注释并汇总
 ```
 
-父 agent 会调用 `qoder` 工具,插件 spawn `qodercli -p ...` 并返回子代理的最终文本。`qodercn` 工具走国内版 CLI。
+父 agent 会调用 `subagent_qoder` 工具,插件 spawn `qodercli -p ...` 并返回子代理的最终文本。`subagent_qodercn` 走国内版 CLI。工具名默认是 `subagent_<后端名>`(与官方 `subagent_codex` 一致),可在配置里用 `toolName` 覆盖。
 
 ### 斜杠指令
 
