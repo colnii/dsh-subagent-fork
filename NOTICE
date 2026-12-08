@@ -1,0 +1,10 @@
+This project is a fork of dsh-subagent:
+
+  https://github.com/1373700184/dsh-subagent
+  Base version: 1.1.12 (commit 9b0b5ac), MIT
+
+The upstream project registers external CLI backends (Qoder, QoderCN, Codex,
+Claude, OpenCode, Pi, CodeBuddy) as DeepSeek Harness subagent providers.
+
+Changes in this fork are listed in FORK.md. Files outside that delta are the
+upstream work; keep the upstream license and attribution when redistributing.

@@ -1,0 +1,68 @@
+# Fork notes
+
+Upstream: [1373700184/dsh-subagent](https://github.com/1373700184/dsh-subagent) (MIT)
+Base version: 1.1.12 (commit `9b0b5ac`)
+Fork version: 1.1.12-dsh.1
+This repository: https://github.com/colnii/dsh-subagent-fork
+
+The package name stays `dsh-subagent` so the upstream bundle patch, profile
+bundle list, and loader row keep working unchanged.
+
+## Install
+
+```sh
+dsh plugin --profile web add github:colnii/dsh-subagent-fork
+```
+
+Requirements are the upstream ones: dsh `>=0.2.1-rc.2 <0.3.0`, Node `^22.19.0 || >=24`,
+and the backend CLI installed and signed in (`qodercli` for Qoder).
+
+## Deltas from upstream
+
+All edits are in `lib/index.js` (the package ships authored, unminified lib code).
+
+1. `stopHandles` registry (after the imports): `run id -> cancel closure`. Each
+   provider `start()` registers `{ cancelled = true; currentRun.dispose() }`
+   and the returned handle's `result` removes the entry when it settles.
+2. New agent tool `qoder_stop` (registered in `apply`, next to
+   `sub_agent_status`): cancels a live run through its abort path, so the run
+   chain does not treat it as a model failure and retry the next model. When
+   `run_id` is omitted it lists running ids.
+3. `stopRecoveredRun(runId)` fallback for runs recovered from the on-disk
+   ledger after a dsh restart (no in-process closure): reads
+   `$DSH_HOME/storages/dsh-subagent/runs/index.json`, verifies
+   `/proc/<pid>/cmdline` mentions `qodercli`, then signals the detached process
+   group (`SIGTERM`, `SIGKILL` after 5s). Windows uses `taskkill /T /F`.
+4. `#killTree()` now signals the whole process group on POSIX
+   (`process.kill(-pid, 'SIGKILL')`) instead of only the qodercli leader. The
+   CLI is spawned `detached: true`, so a leader-only kill left shell children
+   (e.g. a `sleep`/test job started by Qoder's Bash tool) running as orphans.
+5. Stale completion notices on reload: an in-process terminal write now records
+   `notified: true`, and `resumePersistedRuns` only replays the "finished while
+   dsh was down" notice for records that were still `running` in the index;
+   already-terminal records are marked notified silently. Before this, every
+   plugin reload/upgrade re-notified the parent about runs whose result had
+   already been delivered hours earlier.
+
+## Upgrading from a newer upstream
+
+1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
+   `FORK.md`).
+2. Re-apply the five deltas above: the code is small and anchored by the
+   `SharedProviderGate` import (registry), `const onAbort = () => {` (register
+   cancel), the `subprocessRunHandle({` return block (cleanup + `return handle`),
+   the `sub_agent_status` tool block (insert `qoder_stop` before it),
+   `#killTree()`, and the terminal `upsertRunIndex` / `resumePersistedRuns`
+   notify conditions.
+3. Bump the version suffix and reinstall the package in the profile
+   (`dsh plugin --profile web add <this repo or path>`). A linked package whose
+   files change is picked up at the next profile recomposition.
+
+## Known gaps (not done here)
+
+- Queue visibility: the plugin writes a ledger record only after a concurrency
+  slot is acquired, so queued delegations never appear in `sub_agent_status`.
+- Per-delegation model/reasoning: the tool schema is owned by
+  `@deepseek-ai/dsh-tool-subagent`; supporting per-call options needs a custom
+  tool wrapper.
+- Structured output: Qoder CLI has no JSON-schema output mode.
