@@ -1,0 +1,12 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="qoder_fork_art" x1="9" y1="9" x2="27" y2="27" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="24" height="24" rx="6" fill="url(#qoder_fork_art)" fill-opacity="0.18"/>
+  <rect x="6.8" y="6.8" width="22.4" height="22.4" rx="5.4" stroke="url(#qoder_fork_art)" stroke-width="1.6"/>
+  <path d="M12.8 14.4 17.6 18l-4.8 3.6" stroke="url(#qoder_fork_art)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19.2 22.4h4.4" stroke="url(#qoder_fork_art)" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -8,9 +8,11 @@
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg"
   },
   "files": [
+    "icon.svg",
     "lib/*.js",
     "lib/*.cjs",
     "lib/*.ps1",
