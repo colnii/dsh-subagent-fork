@@ -71,12 +71,20 @@ code), plus one small dependency-free helper module `lib/delegation-options.js`
    driver's `modelArgs` (`qodercli --list-models`) through `listModelsFor`,
    with a 5-minute cache and diagnosable errors; the name deliberately avoids
    `list_subagent_models` (owned by the standard preset's spawn tool).
+9. Run mirroring (#7): each finished run is folded into a persistent read-only
+   DSH session (`lib/mirror-session.js`: CLI stream-json → turn/step/
+   request-header/user/assistant/tool events), created through
+   `ctx.sessionData` + `ctx.sessions` without a live agent. The new session id
+   is stored as `mirrorSessionId` in the run ledger. Controlled by per-provider
+   `mirrorSessions` (default true); mirroring is best-effort and never changes
+   the delegation result.
+
 
 ## Upgrading from a newer upstream
 
 1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
-   `FORK.md`, `lib/delegation-options.js`, `test/delegation-options.test.mjs`).
-2. Re-apply the eight deltas above: the code is small and anchored by the
+   `FORK.md`, `lib/delegation-options.js`, `lib/mirror-session.js`, `test/delegation-options.test.mjs`).
+2. Re-apply the nine deltas above: the code is small and anchored by the
    `SharedProviderGate` import (registry), `const onAbort = () => {` (register
    cancel), the `subprocessRunHandle({` return block (cleanup + `return handle`),
    the `sub_agent_status` tool block (insert `qoder_stop` before it),
