@@ -101,6 +101,7 @@ web 版 dsh 的 **设置 → 自由子代理** 页面可以直接:
 | `timeoutSeconds` | 无上限 | 单次委派墙钟上限 |
 | `extraArgs` | `[]` | 追加的 CLI 参数 |
 | `maxConcurrency` | `2` | 同时最多执行几个该后端子代理;同一台机器的所有 dsh 任务共享该上限,超出后排队 |
+| `mirrorSessions` | `true` | 每次运行结束后把它镜像成一个只读的 DSH 历史会话(出现在主会话列表);`false` 关闭 |
 
 默认 `providers` 包含全部内置后端;实际启用哪些由 profile 的 `providers` 列表决定。全局字段 `scheduleMode` 控制调度:`priority`(从所调用的后端开始,按 `providers` 顺序自动溢出到下一个有空位的后端)或 `balanced`(插件自动选择当前任务最少者)。调度在插件层完成,工具名只是入口;状态与工具行会显示实际执行的后端。
 
