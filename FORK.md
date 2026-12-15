@@ -49,6 +49,11 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
    with an optional `toolName` config override. The `/sub_qoder` slash command
    keeps its name.
 
+7. Queue behaviour: waiting for a provider slot can be cancelled immediately
+   (`ProviderScheduler.acquire` accepts an `isCancelled` predicate and the
+   provider passes its `cancelled` flag), and the run digest reports queue
+   position and waited seconds (`activity.queue`, shown by `sub_agent_status`).
+
 ## Upgrading from a newer upstream
 
 1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
