@@ -44,6 +44,11 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
    plugin reload/upgrade re-notified the parent about runs whose result had
    already been delivered hours earlier.
 
+6. Tool naming follows the official bundles: the delegation tool is
+   `subagent_<provider>` (`subagent_qoder`) instead of the bare provider name,
+   with an optional `toolName` config override. The `/sub_qoder` slash command
+   keeps its name.
+
 ## Upgrading from a newer upstream
 
 1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
