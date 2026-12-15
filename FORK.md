@@ -54,6 +54,14 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
    provider passes its `cancelled` flag), and the run digest reports queue
    position and waited seconds (`activity.queue`, shown by `sub_agent_status`).
 
+8. Run mirroring (#7): each finished run is folded into a persistent read-only
+   DSH session (`lib/mirror-session.js`: CLI stream-json → turn/step/
+   request-header/user/assistant/tool events), created through
+   `ctx.sessionData` + `ctx.sessions` without a live agent. The new session id
+   is stored as `mirrorSessionId` in the run ledger. Controlled by per-provider
+   `mirrorSessions` (default true); mirroring is best-effort and never changes
+   the delegation result.
+
 ## Upgrading from a newer upstream
 
 1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
