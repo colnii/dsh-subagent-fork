@@ -14,7 +14,7 @@ bundle list, and loader row keep working unchanged.
 dsh plugin --profile web add github:colnii/dsh-subagent-fork
 ```
 
-Requirements are the upstream ones: dsh `>=0.2.1-rc.2 <0.3.0`, Node `^22.19.0 || >=24`,
+Requirements: dsh `>=0.2.1-rc.2 <0.4.0` (verified on 0.3.0-rc.2), Node `^22.19.0 || >=24`,
 and the backend CLI installed and signed in (`qodercli` for Qoder).
 
 ## Deltas from upstream
@@ -58,7 +58,7 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
 
 1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
    `FORK.md`).
-2. Re-apply the five deltas above: the code is small and anchored by the
+2. Re-apply the seven deltas above: the code is small and anchored by the
    `SharedProviderGate` import (registry), `const onAbort = () => {` (register
    cancel), the `subprocessRunHandle({` return block (cleanup + `return handle`),
    the `sub_agent_status` tool block (insert `qoder_stop` before it),
@@ -67,6 +67,36 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
 3. Bump the version suffix and reinstall the package in the profile
    (`dsh plugin --profile web add <this repo or path>`). A linked package whose
    files change is picked up at the next profile recomposition.
+
+## Permission modes (Qoder CLI, headless `-p`, tested 2026-12-15)
+
+| `permissionMode` | File edits | Bash / shell | Verdict |
+|---|---|---|---|
+| `default` | refused | refused | no approval UI in headless mode, tools are denied |
+| `dont_ask` | refused | refused | same: approval needed, never asked |
+| `accept_edits` | allowed | refused | safe for read/edit-only tasks, breaks test/build commands |
+| `auto` | allowed | allowed | full tool use |
+| `bypass_permissions` | allowed | allowed | full tool use (current default) |
+
+Decision (#11): keep `bypass_permissions` as the default because delegation tasks
+routinely need Bash (tests, builds, git). Set `permissionMode: accept_edits` per
+backend when a task should only edit files, and note that shell commands will be
+denied in headless mode.
+
+## Upgrade / rollback
+
+```sh
+# upgrade (linked local checkout)
+cd ~/.dsh/plugins/dsh-subagent-fork && git pull
+# or from GitHub
+dsh plugin --profile web add github:colnii/dsh-subagent-fork@main
+# rollback to a tag
+dsh plugin --profile web add github:colnii/dsh-subagent-fork#v1.1.12-dsh.1
+```
+
+After either step, reload the plugin (profile recomposition or restart `dsh`),
+then run `node --check lib/index.js` and a smoke delegation (`subagent_qoder`
+with "reply ok") to confirm the profile still loads.
 
 ## Known gaps (not done here)
 
