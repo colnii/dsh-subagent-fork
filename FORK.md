@@ -19,7 +19,9 @@ and the backend CLI installed and signed in (`qodercli` for Qoder).
 
 ## Deltas from upstream
 
-All edits are in `lib/index.js` (the package ships authored, unminified lib code).
+All edits are in `lib/index.js` (the package ships authored, unminified lib
+code), plus one small dependency-free helper module `lib/delegation-options.js`
+(shared by the provider run chain, the delegation tools, and the unit tests).
 
 1. `stopHandles` registry (after the imports): `run id -> cancel closure`. Each
    provider `start()` registers `{ cancelled = true; currentRun.dispose() }`
@@ -54,7 +56,22 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
    provider passes its `cancelled` flag), and the run digest reports queue
    position and waited seconds (`activity.queue`, shown by `sub_agent_status`).
 
-8. Run mirroring (#7): each finished run is folded into a persistent read-only
+8. Per-delegation model/reasoning (#2) and model listing (#3): the delegation
+   tool is no longer a `dsh-tool-subagent` instance (its `modelSelection` needs
+   an in-process provider; external CLIs would fail the LLM preflight with
+   NO_ADAPTER) but a self-registered tool with the same parameters, output
+   shape (`kind: "activation"`, `started subagent <id>` render,
+   presentationMeta) and `tool:subagent` guidance section, plus optional
+   `model` / `reasoning_effort` args. The provider declares
+   `capabilities.agentOptions` (`EXTERNAL_START_CAPABILITIES`) and maps
+   `request.agentOptions` to the driver args in `delegationChain`
+   (`lib/delegation-options.js`): an explicit model runs alone (no fallback to
+   the configured `models` chain), an explicit effort overrides the config
+   value. Each backend also gets a `list_models_<provider>` tool running the
+   driver's `modelArgs` (`qodercli --list-models`) through `listModelsFor`,
+   with a 5-minute cache and diagnosable errors; the name deliberately avoids
+   `list_subagent_models` (owned by the standard preset's spawn tool).
+9. Run mirroring (#7): each finished run is folded into a persistent read-only
    DSH session (`lib/mirror-session.js`: CLI stream-json → turn/step/
    request-header/user/assistant/tool events), created through
    `ctx.sessionData` + `ctx.sessions` without a live agent. The new session id
@@ -62,16 +79,18 @@ All edits are in `lib/index.js` (the package ships authored, unminified lib code
    `mirrorSessions` (default true); mirroring is best-effort and never changes
    the delegation result.
 
+
 ## Upgrading from a newer upstream
 
 1. Copy the new upstream package over this directory (keep `NOTICE`, `LICENSE`,
-   `FORK.md`).
-2. Re-apply the seven deltas above: the code is small and anchored by the
+   `FORK.md`, `lib/delegation-options.js`, `lib/mirror-session.js`, `test/delegation-options.test.mjs`).
+2. Re-apply the nine deltas above: the code is small and anchored by the
    `SharedProviderGate` import (registry), `const onAbort = () => {` (register
    cancel), the `subprocessRunHandle({` return block (cleanup + `return handle`),
    the `sub_agent_status` tool block (insert `qoder_stop` before it),
-   `#killTree()`, and the terminal `upsertRunIndex` / `resumePersistedRuns`
-   notify conditions.
+   `#killTree()`, the terminal `upsertRunIndex` / `resumePersistedRuns`
+   notify conditions, and the `delegationToolDefinition` / `registerModelsTool`
+   helpers plus the `EXTERNAL_START_CAPABILITIES` capability override.
 3. Bump the version suffix and reinstall the package in the profile
    (`dsh plugin --profile web add <this repo or path>`). A linked package whose
    files change is picked up at the next profile recomposition.
@@ -110,7 +129,8 @@ with "reply ok") to confirm the profile still loads.
 
 - Queue visibility: the plugin writes a ledger record only after a concurrency
   slot is acquired, so queued delegations never appear in `sub_agent_status`.
-- Per-delegation model/reasoning: the tool schema is owned by
-  `@deepseek-ai/dsh-tool-subagent`; supporting per-call options needs a custom
-  tool wrapper.
 - Structured output: Qoder CLI has no JSON-schema output mode.
+- Host-authorized model selection: the official `modelSelection` setting
+  (allowlist + `list_subagent_models`) cannot apply to external CLIs (no
+  in-process LLM provider); per-call `model`/`reasoning_effort` is
+  unrestricted instead.
