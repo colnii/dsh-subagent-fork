@@ -11,7 +11,7 @@
 ## 安装
 
 ```sh
-dsh plugin --profile web add github:1373700184/dsh-subagent
+dsh plugin --profile web add github:colnii/dsh-subagent-fork
 ```
 
 装好后插件的 `cordis.patch.yml` 会向 profile 树插入提供方 `dsh-subagent` 和 Agent 预设;委派工具、斜杠指令随**已启用的后端**动态挂载(启用几个后端就有几个工具/指令)。重启 dsh 生效。
@@ -110,6 +110,21 @@ web 版 dsh 的 **设置 → 自由子代理** 页面可以直接:
 2. 工具的挂载、斜杠指令和 Agent 预设里的后端说明会自动跟随已启用列表,无需改 YAML。
 3. 若该 CLI 不是现有协议,再实现一个新 `driver` 并在 `DRIVERS` 里注册。
 4. Windows 下自定义后端优先指向原生 `.exe`;npm 的 `.cmd` 包装脚本在后台分离启动时可能没有输出。
+
+## 与官方 Codex / Claude 子智能体 bundle 的差异
+
+本插件与官方 `@deepseek-ai/dsh-subagent-codex` / `-claude-code` 采用同一架构（provider + `dsh-tool-subagent` + bundle patch），差异只在以下几点：
+
+- **工具名**：`subagent_qoder` / `subagent_qodercn`（默认 `subagent_<provider>`，可用 `toolName` 覆盖），与官方 `subagent_codex` 一致；斜杠指令仍是 `/sub_<provider>`。
+- **后端管理**：一个插件管理多个 CLI 后端（qoder/qodercn/opencode/pi/codebuddy/codex/claude），工具和指令随 `providers` 配置动态挂载；官方每个 CLI 一个独立 bundle。
+- **额外的可观测 / 控制能力**（官方 bundle 没有）：`sub_agent_status` 查进度、`qoder_stop` 取消运行（含排队中的委派）、运行账本落盘与重启恢复、排队位置显示。
+- **设置页**：本插件自带「设置 → 自由子代理」页（每后端模型/思考档/并发/CLI 路径）；官方的全局「Plugins → Subagent」页负责递归深度、并发上限、模型选择授权，两者并存。
+- **权限默认**：无头模式下 `permissionMode` 默认 `bypass_permissions`（Qoder CLI 实测：`default`/`dont_ask` 会拒绝工具调用，`accept_edits` 只允许编辑、Bash 被拒，`auto` 与 `bypass_permissions` 才全放行）；需要收紧时在配置里改，见 FORK.md。
+- **界面形态**：与官方一样，外部 CLI 运行在原生子代理目录里是 `external` 叶子、不可点击；运行列表由本仓库配套的看板页展示（不在此包内）。
+- **本地化**：client 半是手写 ESM、无构建步骤，中英文案内联在 `lib/client.js`，没有独立的 `locale/*.json`。
+- **DSH 版本**：当前 peer 范围 `>=0.2.1-rc.2 <0.4.0`，已在 0.3.0-rc.2 上验证。
+
+精确到代码的改动见 [FORK.md](./FORK.md)。
 
 ## 限制
 
