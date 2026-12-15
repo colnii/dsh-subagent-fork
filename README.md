@@ -1,5 +1,5 @@
 > **这是 [1373700184/dsh-subagent](https://github.com/1373700184/dsh-subagent) 的分支**，由 [colnii/dsh-subagent-fork](https://github.com/colnii/dsh-subagent-fork) 维护。
-> 相对上游增加了：agent 可调用的 `qoder_stop` 取消工具、取消时清理整个进程组、插件重载时重复补发旧完成通知的修复。
+> 相对上游增加了：agent 可调用的 `qoder_stop` 取消工具、取消时清理整个进程组、插件重载时重复补发旧完成通知的修复、委派工具按次指定模型/思考档与 `list_models_<后端>` 模型清单工具。
 > 精确差异与升级步骤见 [FORK.md](./FORK.md)。
 
 # dsh-subagent
@@ -27,6 +27,8 @@ dsh plugin --profile web add github:colnii/dsh-subagent-fork
 ```
 
 父 agent 会调用 `subagent_qoder` 工具,插件 spawn `qodercli -p ...` 并返回子代理的最终文本。`subagent_qodercn` 走国内版 CLI。工具名默认是 `subagent_<后端名>`(与官方 `subagent_codex` 一致),可在配置里用 `toolName` 覆盖。
+
+委派工具支持**按次指定模型/思考档**:可选的 `model` 与 `reasoning_effort` 参数会覆盖该后端的配置值(`qodercli --model ... --reasoning-effort ...`),显式给 `model` 时只跑该模型、不走配置的模型回退链。每个已启用后端还有一个 `list_models_<后端名>` 工具(如 `list_models_qoder`),列出该账号当前可用模型(5 分钟缓存,CLI 不可用时返回可诊断错误),供 agent 选模型。
 
 ### 斜杠指令
 
@@ -95,8 +97,8 @@ web 版 dsh 的 **设置 → 自由子代理** 页面可以直接:
 | `driver` | `qoder-json` | 传输驱动:`qoder-json` / `claude-json` / `codex-json` / `codebuddy-json` / `opencode-json` / `pi-json` |
 | `binary` | 自动探测 | CLI 绝对路径或 PATH 中的命令名;内置后端可省略 |
 | `permissionMode` | `bypass_permissions` | headless 无法弹权限确认,故默认放行 |
-| `model` | 沿用 CLI 默认 | 强制模型 id;留空用 CLI 默认(如免费模型) |
-| `reasoningEffort` | `auto` | `auto/none/low/medium/high/xhigh/max/ultracode` |
+| `model` | 沿用 CLI 默认 | 强制模型 id;留空用 CLI 默认(如免费模型);委派工具的 `model` 参数可单次覆盖 |
+| `reasoningEffort` | `auto` | `auto/none/low/medium/high/xhigh/max/ultracode`;委派工具的 `reasoning_effort` 参数可单次覆盖 |
 | `contextWindow` | CLI 默认 | 正整数 token 数 |
 | `timeoutSeconds` | 无上限 | 单次委派墙钟上限 |
 | `extraArgs` | `[]` | 追加的 CLI 参数 |
@@ -113,7 +115,9 @@ web 版 dsh 的 **设置 → 自由子代理** 页面可以直接:
 
 ## 与官方 Codex / Claude 子智能体 bundle 的差异
 
-本插件与官方 `@deepseek-ai/dsh-subagent-codex` / `-claude-code` 采用同一架构（provider + `dsh-tool-subagent` + bundle patch），差异只在以下几点：
+本插件与官方 `@deepseek-ai/dsh-subagent-codex` / `-claude-code` 采用同一架构（provider + bundle patch），差异只在以下几点：
+
+- **委派工具自注册**：官方 bundle 用 `dsh-tool-subagent` 实例暴露工具，本 fork 改为插件内自注册（参数与输出形状对齐旧工具），从而支持按次 `model`/`reasoning_effort` 与 `list_models_<后端>` 清单工具；不使用官方的 Host 模型选择授权（外部 CLI 没有 in-process LLM provider，走官方 preflight 会 NO_ADAPTER）。
 
 - **工具名**：`subagent_qoder` / `subagent_qodercn`（默认 `subagent_<provider>`，可用 `toolName` 覆盖），与官方 `subagent_codex` 一致；斜杠指令仍是 `/sub_<provider>`。
 - **后端管理**：一个插件管理多个 CLI 后端（qoder/qodercn/opencode/pi/codebuddy/codex/claude），工具和指令随 `providers` 配置动态挂载；官方每个 CLI 一个独立 bundle。
@@ -128,5 +132,5 @@ web 版 dsh 的 **设置 → 自由子代理** 页面可以直接:
 
 ## 限制
 
-- 一次性执行:不支持续话、结构化输出、model-selection(外部后端能力全部关闭)。
+- 一次性执行:不支持续话、结构化输出;官方的 Host 级 model-selection 授权不走(外部 CLI 无 in-process provider),但委派工具支持按次 `model`/`reasoning_effort` 参数。
 - 子代理不继承父上下文,委派任务需自带上下文。
