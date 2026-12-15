@@ -29,7 +29,8 @@
     }
   },
   "scripts": {
-    "build": "node scripts/build-client.mjs"
+    "build": "node scripts/build-client.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "keywords": [
     "dsh-plugin",
