@@ -74,8 +74,12 @@ code), plus one small dependency-free helper module `lib/delegation-options.js`
 9. Run mirroring (#7): each finished run is folded into a persistent read-only
    DSH session (`lib/mirror-session.js`: CLI stream-json → turn/step/
    request-header/user/assistant/tool events), created through
-   `ctx.sessionData` + `ctx.sessions` without a live agent. The new session id
-   is stored as `mirrorSessionId` in the run ledger. Controlled by per-provider
+   `ctx.sessionData` + `ctx.sessions` without a live agent. The session header
+   is `origin: "subagent"` + `parentSession` + `delegationDepth` (plus a
+   `subagent/descriptor` one-shot event) so it stays out of the ordinary
+   sidebar list; no parent `subagent/catalog` entry is written because the
+   runtime already records the external run. The new session id is stored as
+   `mirrorSessionId` in the run ledger. Controlled by per-provider
    `mirrorSessions` (default true); mirroring is best-effort and never changes
    the delegation result.
 
